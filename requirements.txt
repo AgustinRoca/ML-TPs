@@ -12,9 +12,8 @@ pyparsing==3.0.7
 python-dateutil==2.8.2
 pytz==2022.1
 six==1.16.0
-sklearn
-scikit-learn
-celluloid
-opencv-python
-seaborn
-statsmodels
+scikit-learn==1.1.1
+celluloid==0.2.0
+opencv-python==4.6.0.66
+seaborn==0.11.2
+statsmodels==0.13.2
