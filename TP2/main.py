@@ -1,12 +1,15 @@
-
 import logging
-import pandas as pd
+import os
 import sys
-
 from time import process_time_ns
-from ej1 import Ej1
-from ej2 import Ej2
 
+import pandas as pd
+
+# The repository root, for the `shared` helpers
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
+
+from ej1 import Ej1  # noqa: E402
+from ej2 import Ej2  # noqa: E402
 
 
 def read_data(path, dtypes, usecols, sep=';'):
@@ -74,8 +77,6 @@ def ej1(path):
     train,test, max_height = ej1.run_id3()
     ej1.run_random_forest(train,test,max_height)
     ej1.run_CV()
-
-    #ej1.run()
         
 
 #################################################################
@@ -101,15 +102,8 @@ def ej2(path):
         sys.exit(1)
     
     ej2 = Ej2(df)
-    #ej2.plot_data()
-    #ej2.analyze_data()
-  
-    
-    #ej2.plot_data()
-    #ej2.plot_data(False)
-    #ej2.cross_validation_K_analysis()
-    
-    ej2.run(run_not_normalized=True)
+    # ej2.plot_data()
+    ej2.run()
 
 
 #################################################################

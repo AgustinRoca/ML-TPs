@@ -1,4 +1,5 @@
 import logging
+import os
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -166,11 +167,11 @@ def ej3(df):
     alcohol_med_1 = np.average(categ_1)
     print("Alcohol promedio de Categoría 1 = ", round(alcohol_med_1,2))
 
-    print(f"Categ 1: {len(categ_2)} personas")
+    print(f"Categ 2: {len(categ_2)} personas")
     alcohol_med_2 = np.average(categ_2)
     print("Alcohol promedio de Categoría 2 = ", round(alcohol_med_2,2))
 
-    print(f"Categ 1: {len(categ_3)} personas")
+    print(f"Categ 3: {len(categ_3)} personas")
     alcohol_med_3 = np.average(categ_3)
     print("Alcohol promedio de Categoría 3 = ", round(alcohol_med_3,2))
 
@@ -220,7 +221,7 @@ def ej3(df):
 if __name__ == "__main__":
 
     try:
-        df = pd.read_excel('./Ejercicios/CLASE_1/Data/Datos trabajo 1.xls', dtype={
+        df = pd.read_excel(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Data', 'Datos trabajo 1.xls'), dtype={
             'Grasas_sat': float, 'Alcohol': float, 'Calorías': float, 'Sexo': str})
         headers = df.columns.values
 

@@ -1,7 +1,6 @@
 from copy import copy
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from sklearn import datasets
 import numpy as np
 from support_vectors import SupportVectors
 from StepSimplePerceptron import StepSimplePerceptron
@@ -253,7 +252,7 @@ class Ej1():
         #Import scikit-learn metrics module for accuracy calculation
         from sklearn import metrics
 
-        # Model Accuracy: how often is the classifier correct?
+        # Model Accuracy: how often is the classifier correct? (run() passes the training set as test set)
         print("Accuracy:",metrics.accuracy_score(y_test, y_pred))
 
         # plot the decision function

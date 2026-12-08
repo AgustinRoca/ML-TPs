@@ -31,10 +31,12 @@ class StepSimplePerceptron:
         self.weights = np.zeros((n_features+1,))
         # self.weights = np.random.random_sample(n_features + 1) * 2 - 1
         self.weights[-1] = 1
-        self.weights_history = [self.weights]
+        self.weights_history = [np.copy(self.weights)]
         #print("initial weights: ",self.weights)
-    
-        error_min = n_samples * 2 
+
+        # Pocket: keep the weights with the lowest error seen
+        error_min = self.calculate_error(x, expected_outputs)
+        weights_min = np.copy(self.weights)
         self.epochs = 0
 
         while error_min > 0  and self.epochs < limit:
@@ -69,6 +71,8 @@ class StepSimplePerceptron:
         print("Epochs: ", self.epochs)
         print("Min Error: ", error_min)
         print("Min Weights: ",weights_min)
+        # predict() uses the best weights, not the last ones
+        self.weights = weights_min
         if plot:
          self.plot(entries, expected_outputs,gif_title=gif_title,last_title=last_title)
         return weights_min,error_min
@@ -84,22 +88,21 @@ class StepSimplePerceptron:
         return error
 
     def predict(self, entries):
-        if not hasattr(self, 'weights'):
+        if self.weights is None:
             print('The model is not trained yet!')
             return
         n_samples = entries.shape[0]
-        # Add column of 1s
+        # Add column of -1s (the bias input, as in fit)
         x = np.concatenate([entries, -1*np.ones((n_samples, 1))], axis=1)
 
         y = np.matmul(x, self.weights)
-      
-        y = np.vectorize(lambda val: 1 if val > 0 else -1)(y)
 
-        return y
+        # The same activation as in training
+        return np.array([self.activation(val) for val in y])
 
     def plot(self, entries, expected_outputs,box_limits=[0,5],gif_title="animation.gif",last_title = "perceptron_simple.png"):
       
-        if not hasattr(self, 'weights'):
+        if self.weights is None:
             print('The model is not trained yet!')
             return
         n_features = entries.shape[1]

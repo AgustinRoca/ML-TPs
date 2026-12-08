@@ -1,14 +1,16 @@
-from cmath import nan
-from functools import total_ordering
 import logging
-import pandas as pd
+import os
 import sys
-from pyparsing import Char
 from time import process_time_ns
-from ej1 import Ej1
-from ej2 import Ej2
-import math
-import matplotlib.pyplot as plt
+
+import pandas as pd
+
+# The repository root, for the `shared` helpers
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
+
+from ej1 import Ej1  # noqa: E402
+from ej2 import Ej2  # noqa: E402
+
 
 def read_data(path, dtypes,usecols):
 
@@ -20,7 +22,7 @@ def ej1(path):
     df = None
     try:
         df = read_data(path, dtypes = {
-            'scones': int, 'cerveza': int, 'wiskey': int, 'avena': int, 'futbol': int, 'Nacionalidad': Char}, usecols=['scones', 'cerveza', 'wiskey', 'avena', 'futbol' , 'Nacionalidad'])
+            'scones': int, 'cerveza': int, 'wiskey': int, 'avena': int, 'futbol': int, 'Nacionalidad': str}, usecols=['scones', 'cerveza', 'wiskey', 'avena', 'futbol' , 'Nacionalidad'])
 
     except Exception as e:
         print("An error ocurrer while reading the file")
@@ -177,7 +179,7 @@ def _ej3_display_internal_info(tot_row,rank_probabilities,gre_probabilities,gpa_
 if __name__ == "__main__":
 
     if len(sys.argv) != 3 and len(sys.argv) != 4:
-       print("Uso: python main.py <ejercicio> <data path>")
+       print("Uso: python main.py <ejercicio> <data path> [mostrar tablas (ej 3)]")
        sys.exit(1)
 
     choice = sys.argv[1]

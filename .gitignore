@@ -5,3 +5,7 @@ __pycache__/
 .DS_Store
 
 TP3/out*.png
+TP3/*.gif
+TP3/out*.jpg
+out_*.png
+.pytest_cache/

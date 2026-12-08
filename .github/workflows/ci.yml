@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Plots render off screen: plt.show() returns at once
+  MPLBACKEND: Agg
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest tests -v
+
+  # Each exercise as the README runs it, from its folder
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: TP1
+            dir: TP1
+            run: |
+              python main.py 1 Datos/PreferenciasBritanicos.xlsx
+              python main.py 3 Datos/binary.csv
+              python main.py 2 Datos/Noticias_argentinas.xlsx
+          - name: TP2 ej2 (KNN)
+            dir: TP2
+            run: python main.py 2 Data/reviews_sentiment.csv
+          - name: TP2 ej1 (ID3, random forest)
+            dir: TP2
+            run: python main.py 1 Data/german_credit.csv
+          - name: TP3
+            dir: TP3
+            run: |
+              python main.py 1
+              python detect_subimage.py
+          - name: Clase 1 y 12
+            dir: Ejercicios
+            run: |
+              python CLASE_1/ej_clase_1.py
+              cd CLASE_12
+              for ej in 1 2 3 4 5 6; do python main.py Data/Advertising.csv $ej; done
+    name: run ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - working-directory: ${{ matrix.dir }}
+        run: ${{ matrix.run }}
+
+  tp4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: TP4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Fill in the missing data (Data/acath_no_nan.csv)
+        run: python main.py impute Data/acath.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acath_no_nan
+          path: TP4/Data/acath_no_nan.csv
+      - name: Logistic regression
+        run: python main.py 1 Data/acath.csv
+      - name: k-means
+        run: |
+          python main.py 2 Data/acath_no_nan.csv
+          python main.py 2-0 Data/acath_no_nan.csv
+          python main.py 2-1 Data/acath_no_nan.csv
+      - name: Hierarchical clustering
+        run: python main.py 3 Data/acath.csv
+      - name: Kohonen
+        run: python main.py 4 Data/acath_no_nan.csv
+      - name: The committed acath_no_nan.csv is the one the code writes
+        run: git diff --exit-code Data/acath_no_nan.csv

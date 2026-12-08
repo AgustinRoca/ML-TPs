@@ -1,24 +1,26 @@
-from matplotlib import pyplot as plt
+import os
+import sys
+
 import numpy as np
 import pandas as pd
-import sys
-from utils.CrossValidation import CrossValidation
-from clusterHierarchy import ClusterHierarchy
-from logisticRegression import LogisticRegression
-from kmeans import KMeans
+from matplotlib import pyplot as plt
+
+# The repository root, for the `shared` helpers
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
+
+from clusterHierarchy import ClusterHierarchy  # noqa: E402
+from kmeans import KMeans  # noqa: E402
+from kohonen import run_kohonen  # noqa: E402
+from logisticRegression import LogisticRegression, complete_missing_data  # noqa: E402
+from shared.CrossValidation import CrossValidation  # noqa: E402
+
+COLUMNS = ['sex', 'age', 'cad.dur', 'choleste', 'sigdz', 'tvdlm']
+NO_NAN_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Data', 'acath_no_nan.csv')
 
 
+def read_data(path):
+    return pd.read_csv(path, usecols=COLUMNS, sep=';')
 
-
-#################################################################
-
-def ej1():
-    pass
-
-#################################################################
-
-def ej2():
-    pass
 
 #################################################################
 
@@ -53,11 +55,10 @@ def ejkmeans(df:pd.DataFrame,k=5):
 
 def ejkmeans_crossvalidation(df:pd.DataFrame):
     cross = CrossValidation(None,df,'sigdz',[0,1],KMeans())
-    err,mat,test = cross.run()
-    print(f'err:{err}, mat:{mat},test:{test}')
+    mean_error, std_error, confusion_matrix = cross.run()
+    print(f'K = {cross.K}: accuracy = {1 - mean_error} ± {std_error}')
+    print(f'Confusion matrix (all the folds):\n{confusion_matrix}')
 
-    
-    
 
 def ejkmeans_find_k(df:pd.DataFrame):
     df = df.copy()
@@ -96,95 +97,58 @@ def sex_histogrmas(df,sex,title):
     plt.title(title)
     plt.show()
 
+
+USAGE = """Uso: python main.py <ejercicio> <path>
+  impute <acath.csv>: completa los datos faltantes y escribe Data/acath_no_nan.csv
+  1 <acath.csv>: regresión logística
+  2 <acath_no_nan.csv>: k-means (2-0: sólo hombres, 2-1: sólo mujeres)
+  3 <acath.csv>: agrupamiento jerárquico (con las filas sin datos faltantes)
+  4 <acath_no_nan.csv>: redes de Kohonen"""
+
 if __name__ == "__main__":
 
     if len(sys.argv) != 3:
-       print("Uso: python main.py <ejercicio> <path>")
+       print(USAGE)
        sys.exit(1)
 
     choice = sys.argv[1]
     path= sys.argv[2]
-    if choice == "1":
-        df = pd.read_csv(path, 
-                          
-                        usecols=[
-                            'sex',
-                            'age',
-                            'cad.dur',
-                            'choleste',
-                            'sigdz',
-                            'tvdlm'],
-                        sep=';')
+    if choice == "impute":
+        complete_missing_data(read_data(path)).to_csv(NO_NAN_PATH, sep=';', index=False)
+        print("Written", NO_NAN_PATH)
+    elif choice == "1":
+        df = read_data(path)
         print(df)
         sex_histogrmas(df,0,"Sigdz en sexo masculino")
         sex_histogrmas(df,1,"Sigdz en sexo femenino")
         logit = LogisticRegression(df)
         logit.ejB()
+        logit.ejC()
     elif choice == "3":
-        df = pd.read_csv(path, 
-                          
-                        usecols=[
-                            'sex',
-                            'age',
-                            'cad.dur',
-                            'choleste',
-                            'sigdz',
-                            'tvdlm'],
-                        sep=';')
+        df = read_data(path)
         print(df)
-        
-        
         clusters_hierarchy = ClusterHierarchy(df)
         clusters_hierarchy.build_groups()
-        
-
     elif choice == '2':
-        df = pd.read_csv(path, 
-                          
-                        usecols=[
-                            'sex',
-                            'age',
-                            'cad.dur',
-                            'choleste',
-                            'sigdz',
-                            'tvdlm'],
-                        sep=';')
+        df = read_data(path)
         ejkmeans_find_k(df)
         ejkmeans_crossvalidation(df)
         ejkmeans(df)
     elif choice == '2-0':
         # Masculino
-        df = pd.read_csv(path, 
-                          
-                        usecols=[
-                            'sex',
-                            'age',
-                            'cad.dur',
-                            'choleste',
-                            'sigdz',
-                            'tvdlm'],
-                        sep=';')
+        df = read_data(path)
         df = df[df['sex'] == 0]
         ejkmeans_find_k(df)
         ejkmeans_crossvalidation(df)
         ejkmeans(df,4)
     elif choice == '2-1':
         # Femenino
-        df = pd.read_csv(path, 
-                          
-                        usecols=[
-                            'sex',
-                            'age',
-                            'cad.dur',
-                            'choleste',
-                            'sigdz',
-                            'tvdlm'],
-                        sep=';')
+        df = read_data(path)
         df = df[df['sex'] == 1]
         ejkmeans_find_k(df)
         ejkmeans_crossvalidation(df)
         ejkmeans(df)
-
+    elif choice == '4':
+        run_kohonen(read_data(path))
     else:
-        print("Uso: python main.py <ejercicio>")
-
+        print(USAGE)

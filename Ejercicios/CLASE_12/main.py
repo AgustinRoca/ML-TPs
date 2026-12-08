@@ -1,14 +1,15 @@
+import os
 import sys
 from matplotlib import pyplot as plt
 import pandas as pd
-from utils.CrossValidation import CrossValidation
 import numpy as np
-from sklearn.metrics import accuracy_score
-from itertools import chain
 
+# The repository root, for the `shared` helpers
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir))
 
-from linear_regression import LinearRegressionML
-from multiple_linear_regression import MultipleLinearRegressionML
+from shared.CrossValidation import CrossValidation  # noqa: E402
+from linear_regression import LinearRegressionML  # noqa: E402
+from multiple_linear_regression import MultipleLinearRegressionML  # noqa: E402
 
 
 def ej1(df):
@@ -24,7 +25,7 @@ def ej1(df):
     plt.scatter(df["TV"],df["Sales"],label="TV")
     plt.scatter(df["Radio"],df["Sales"],label="Radio")
     plt.scatter(df["Newspaper"],df["Sales"],label="Newspaper")
-    
+
     plt.legend()
     plt.xlabel('TV/Radio/Newspaper')
     plt.ylabel('Sales')
@@ -46,13 +47,13 @@ def ej2(df):
 
 def ej3(df):
     mlr = MultipleLinearRegressionML('Sales')
-    mlr.fit(df[["TV","Radio","Newspaper"]],df["Sales"])
+    mlr.fit(df[["TV","Radio","Newspaper"]],df["Sales"], verbose=True)
 
 def ej4(df):
     X = df[["TV","Radio","Newspaper"]]
+    Y = df["Sales"]
     for ad_type in X:
         x = X[[ad_type]]
-        Y = df["Sales"]
         lr = LinearRegressionML('Sales')
         lr.fit(x,Y, verbose=True)
         print()
@@ -81,45 +82,39 @@ def ej4(df):
 def ej5():
     print("El ej5 es analizar la influencia de cada variable en las ventas. Esto se puede ver mirando los coeficientes de cada modelo")
 
+
+def sales_bins(df):
+    """The Sales ranges the regressions are evaluated on, in order: (0, 5], (5, 10], ..., (20, max]."""
+    return list(pd.cut(df['Sales'], bins=[0, 5, 10, 15, 20, df['Sales'].max()]).cat.categories)
+
+
+def print_cross_validation(cross_validation):
+    mean_error, std_error, confusion_matrix = cross_validation.run()
+    print(f"Accuracy = {1 - mean_error} ± {std_error} ({cross_validation.K} folds)")
+    print("Confusion matrix (all the folds):")
+    print(confusion_matrix)
+    confusion_matrix.print_metrics()
+
+
 def ej6(df):
-    bins = [0, 5, 10, 15, 20, df['Sales'].max()]
-    discrete_df = df.copy()
-    discrete_df['Sales'] = pd.cut(discrete_df['Sales'], bins=bins)
-    unique_lists_in_items = discrete_df['Sales'].unique().tolist()
+    bins = sales_bins(df)
     for ad_type in df[["TV", "Radio", "Newspaper"]]:
         print(ad_type)
-        lr = LinearRegressionML('Sales', unique_lists_in_items)
-        cross_validation = CrossValidation(10, df[[ad_type, 'Sales']], 'Sales', unique_lists_in_items, lr)
-        min_error, best_confusion_matrix, best_test = cross_validation.run()
-        metrics = best_confusion_matrix.calculate_metrics()
-        print(best_confusion_matrix)
-        print(min_error)
-        for value in unique_lists_in_items:
-            print()
-            print(value)
-            print(f"Accuracy: {metrics[value]['accuracy']}")
-            print(f"Precision: {metrics[value]['precision']}")
-            print(f"Recall: {metrics[value]['recall']}")
+        lr = LinearRegressionML('Sales', bins)
+        print_cross_validation(CrossValidation(10, df[[ad_type, 'Sales']], 'Sales', bins, lr))
 
     print("----------------------------------------------------------")
-    mlr = MultipleLinearRegressionML('Sales', unique_lists_in_items)
-    cross_validation_mlr = CrossValidation(10, df[["TV","Radio","Newspaper","Sales"]], 'Sales', unique_lists_in_items, mlr)
-    min_error_mlr, best_confusion_matrix_mlr, best_test = cross_validation_mlr.run()
-    metrics_mlr = best_confusion_matrix_mlr.calculate_metrics()
-    print(best_confusion_matrix_mlr)
-    print(min_error_mlr)
-    for value in unique_lists_in_items:
-        print()
-        print(value)
-        print(f"Accuracy: {metrics_mlr[value]['accuracy']}")
-        print(f"Precision: {metrics_mlr[value]['precision']}")
-        print(f"Recall: {metrics_mlr[value]['recall']}")
+    mlr = MultipleLinearRegressionML('Sales', bins)
+    print_cross_validation(CrossValidation(10, df[["TV","Radio","Newspaper","Sales"]], 'Sales', bins, mlr))
 
+
+USAGE = "Uso: python main.py <Data/Advertising.csv> <ejercicio (1 a 6)>"
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:
-        df = pd.read_csv(sys.argv[1])
-        
+        # The first column of the CSV is the row number
+        df = pd.read_csv(sys.argv[1], index_col=0)
+
         if sys.argv[2] == '1':
             ej1(df)
         elif sys.argv[2] == '2':
@@ -132,3 +127,7 @@ if __name__ == "__main__":
             ej5()
         elif sys.argv[2] == '6':
             ej6(df)
+        else:
+            print(USAGE)
+    else:
+        print(USAGE)

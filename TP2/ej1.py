@@ -1,25 +1,25 @@
-from cProfile import label
 import matplotlib.pyplot as plt
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 from classifiers.ID3Tree import ID3Tree
 from classifiers.RandomForest import RandomForest
-from utils.CrossValidation import CrossValidation
+from shared.CrossValidation import CrossValidation
 
 
 class Ej1():
     def __init__(self, df, attribute='Creditability'):
         print("Ej 1")
 
+        # include_lowest: the first bin also includes its left edge (19 years is the minimum age)
         bins = [0, 4000, 8000, 11000, df['Credit Amount'].max()]
-        df['Credit Amount'] = pd.cut(df['Credit Amount'], bins=bins)
+        df['Credit Amount'] = pd.cut(df['Credit Amount'], bins=bins, include_lowest=True)
 
         bins = [19, 48, df['Age (years)'].max()]
-        df['Age (years)'] = pd.cut(df['Age (years)'], bins=bins)
+        df['Age (years)'] = pd.cut(df['Age (years)'], bins=bins, include_lowest=True)
 
         bins = [0, 24, df['Duration of Credit (month)'].max()]
-        df['Duration of Credit (month)'] = pd.cut(df['Duration of Credit (month)'], bins=bins)
+        df['Duration of Credit (month)'] = pd.cut(df['Duration of Credit (month)'], bins=bins, include_lowest=True)
 
         self.df = df
         self.attribute = attribute
@@ -33,22 +33,18 @@ class Ej1():
 
         
     def run_CV(self):
- 
         tree = ID3Tree(self.attribute, self.attribute_possible_values, max_height=41)
-        cross_validation = CrossValidation(None, self.df, self.attribute,np.array([0,1]), tree)
-        min_error, best_confusion_matrix, best_test = cross_validation.run()
-        test_indexes = best_test.index
-        train_indexes = np.delete(np.arange(0, len(self.df.index)), test_indexes)
-        best_train = self.df.iloc[train_indexes]
+        cross_validation = CrossValidation(None, self.df, self.attribute, np.array([0, 1]), tree)
+        mean_error, std_error, confusion_matrix = cross_validation.run()
+        print(f"CV) Accuracy = {1 - mean_error} ± {std_error} (K = {cross_validation.K})")
+        print("CV) Confusion matrix (all the folds): \n", confusion_matrix)
+
+        # Accuracy against the number of nodes, on the first fold of that cross validation
+        best_train, best_test, _ = cross_validation.folds[0]
         tree = ID3Tree(self.attribute, self.attribute_possible_values, df=best_train, max_height=41)
         max_height = tree.height
         heights = range(1, max_height + 1, 2)
         print('CV) Max Height possible =', tree.height)
-        avg_error_test, confusion_matrix_test = tree.classify_set(best_test)
-
-        print("CV) Confusion matrix: \n",confusion_matrix_test)
-        print("CV) Avg Accuracy = ",1-avg_error_test)
-        #print("tree: \n",tree.root)
            # ID3
         id3_nodes = []
         id3_train_precisions = []
@@ -69,8 +65,8 @@ class Ej1():
         plt.plot(id3_nodes, id3_test_precisions)
         plt.scatter(id3_nodes, id3_test_precisions, label='Test')
         plt.xlabel('#Nodes')
-        plt.ylabel('Precision')
-        plt.title(f'Cross Validation with K = {cross_validation.K}')
+        plt.ylabel('Accuracy')
+        plt.title(f'Cross Validation with K = {cross_validation.K} (fold 1)')
         plt.legend()
         plt.show()    
         
@@ -110,7 +106,7 @@ class Ej1():
         plt.plot(id3_nodes, id3_test_precisions)
         plt.scatter(id3_nodes, id3_test_precisions, label='Test')
         plt.xlabel('#Nodes')
-        plt.ylabel('Precision')
+        plt.ylabel('Accuracy')
         plt.title('ID3')
         plt.legend()
         plt.show()
@@ -150,20 +146,7 @@ class Ej1():
         plt.plot(rf_nodes, rf_test_precisions)
         plt.scatter(rf_nodes, rf_test_precisions, label='Test')
         plt.xlabel('#Nodes')
-        plt.ylabel('Precision')
+        plt.ylabel('Accuracy')
         plt.title('Random Forest')
         plt.legend()
-        plt.show()
-
-    def plot_attribute(self, attribute='Credit Amount', group_range=1000):
-        copy_df = self.df.copy()
-        print(copy_df[attribute].max())
-        bins = range(copy_df[attribute].min(),copy_df[attribute].max(), group_range)
-        labels = range(copy_df[attribute].min(),copy_df[attribute].max()-group_range, group_range)
-        print(bins)
-        copy_df[attribute] = pd.cut(copy_df[attribute], bins=bins, labels=labels)
-        copy_df['Creditability'] = copy_df['Creditability'].apply(lambda x: -1 if x == 0 else 1)
-        creditability = copy_df.groupby(attribute)['Creditability'].sum()
-        width = group_range - group_range/10
-        plt.bar(np.array(creditability.index.values.tolist()) + width/2, creditability.values.tolist(), width=width)
         plt.show()

@@ -1,11 +1,12 @@
 from matplotlib import pyplot as plt
 import numpy as np
 import pandas as pd
-from utils.Classifier import Classifier
+from shared.Classifier import Classifier
 
 class KMeans(Classifier):
-    def __init__(self ):
-        pass
+    def __init__(self, only_two=False):
+        # only_two: cluster by age and choleste only (else also by cad.dur)
+        self.only_two = only_two
 
     def _compare_kgroup(self, kgroup1,kgroup2):
         return np.count_nonzero(np.subtract(kgroup1,kgroup2))/len(kgroup1)
@@ -81,17 +82,18 @@ class KMeans(Classifier):
         return np.average(avgdists)
 
 
+    def _features(self):
+        return ['age', 'choleste'] if self.only_two else ['age', 'choleste', 'cad.dur']
+
     def train(self, train):
         df = train.copy()
-        mean_df = df.mean()
-        std_df = df.std()
-        normdf=(df-mean_df)/std_df
+        features = self._features()
+        # The centroids live in normalized space: keep the training mean and std to normalize new instances too
+        self.mean = df[features].mean()
+        self.std = df[features].std()
+        normdf = (df[features] - self.mean) / self.std
 
-        self.only_two = False
-        if self.only_two:
-            grouped = self.fit(normdf[['age','choleste']],5)
-        else:
-            grouped = self.fit(normdf[['age','choleste','cad.dur']],5)
+        grouped = self.fit(normdf, 5)
 
         df['k_group'] = grouped['k_group']
         self.classification = {}
@@ -101,14 +103,12 @@ class KMeans(Classifier):
             self.classification[g] = 0 if count_0 > count_1 else 1
 
     def classify(self, new_instance):
-        new_instance = pd.DataFrame([new_instance.to_numpy()], columns=['sex', 'age', 'cad.dur', 'choleste', 'tvdlm'])
-        if self.only_two:
-            return self.classification[self.predict(new_instance[['age','choleste']])[0]]
-        else:
-            return self.classification[self.predict(new_instance[['age','choleste','cad.dur']])[0]]
+        features = self._features()
+        normalized = (new_instance[features].astype(float) - self.mean) / self.std
+        return self.classification[self.predict(pd.DataFrame([normalized]))[0]]
 
     def get_attribute(self):
         return 'sigdz'
 
     def get_possible_values(self):
-        return {self.classification.values}
+        return [0, 1]

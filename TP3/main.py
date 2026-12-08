@@ -1,17 +1,11 @@
-
-import logging
-import pandas as pd
+import os
 import sys
 
-from time import process_time_ns
-from ej1 import Ej1
-from ej2 import Ej2
+# The repository root, for the `shared` helpers
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
 
-
-
-def read_data(path, dtypes, usecols, sep=';'):
-
-    return pd.read_csv(path,sep=sep, usecols=usecols, dtype=dtypes)
+from ej1 import Ej1  # noqa: E402
+from ej2 import Ej2  # noqa: E402
 
 #################################################################
 
